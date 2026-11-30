@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>typecast/rose</title>
+    <style>
+
+      :root {
+        --wallpaper: none;          /* e.g. url('wallpaper.png') */
+        --desktop-color: #008080;
+        --accent: #ff8fc7;          /* star trail + volume + pulse */
+        --accent2: #ffd1e8;         /* avatar background */
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0; height: 100%; overflow: hidden;
+        background-color: var(--desktop-color);
+        background-image: var(--wallpaper);
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        font-family: "MS Sans Serif", "Tahoma", "Geneva", Verdana, sans-serif;
+        font-size: 12px; color: #000;
+        -webkit-font-smoothing: none;
+        user-select: none;
+      }
+
+      /* Desktop icon grid */
+      .desktop {
+        position: absolute; inset: 0 0 30px 0;
+        padding: 12px;
+        display: flex; flex-direction: column; flex-wrap: wrap;
+        align-content: flex-start; gap: 6px;
+        z-index: 0;
+      }
+      .icon {
+        width: 78px; padding: 4px 2px 6px;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        cursor: pointer; text-align: center;
+        border: 1px dotted transparent;
+      }
+      .icon .glyph {
+        width: 34px; height: 34px;
+        display: grid; place-items: center;
+        font-family: "Courier New", "Lucida Console", monospace;
+        font-size: 18px; line-height: 1; font-weight: bold;
+        background: #c0c0c0;
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+      }
+      .icon .label {
+        color: #fff; font-size: 11px; line-height: 1.2;
+        text-shadow: 1px 1px 0 #000;
+        padding: 1px 3px;
+      }
+      .icon.selected .glyph {
+        background: #000080; color: #fff;
+        border-top: 2px solid #000; border-left: 2px solid #000;
+        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+      }
+      .icon.selected .label { background: #000080; }
+
+      /* ===== Window shell ===== */
+      .window {
+        position: absolute; z-index: 10;
+        width: 460px; max-width: calc(100vw - 24px);
+        background: #c0c0c0;
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+        box-shadow: 1px 1px 0 #808080 inset, -1px -1px 0 #808080 inset;
+        padding: 2px;
+      }
+      .window.hidden { display: none; }
+
+      #win-about {
+        width: 560px;
+        top: 60px; left: 50%;
+        margin-left: -280px;
+      }
+      .title-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        background: linear-gradient(90deg, #000080, #1084d0);
+        color: #fff; font-weight: bold; font-size: 12px;
+        padding: 2px 4px; cursor: move;
+      }
+      .title-bar .buttons { display: flex; gap: 2px; }
+      .title-bar button {
+        width: 16px; height: 14px; font-size: 9px; line-height: 1;
+        background: #c0c0c0; color: #000; padding: 0; cursor: pointer;
+        border-top: 1px solid #fff; border-left: 1px solid #fff;
+        border-right: 1px solid #000; border-bottom: 1px solid #000;
+      }
+      .title-bar button:active {
+        border-top: 1px solid #000; border-left: 1px solid #000;
+        border-right: 1px solid #fff; border-bottom: 1px solid #fff;
+      }
+      .window-body { padding: 12px; line-height: 1.45; }
+      .window-body p { margin: 0 0 10px; }
+
+      /* ===== About content ===== */
+      .about-header {
+        display: flex; gap: 14px; align-items: center;
+        margin-bottom: 12px;
+      }
+      .avatar {
+        width: 64px; height: 64px; flex: 0 0 64px;
+        display: grid; place-items: center;
+        font-family: "MS Sans Serif", "Tahoma", sans-serif;
+        font-size: 36px; line-height: 1;
+        background: var(--accent2);
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+        animation: bob 3s ease-in-out infinite;
+      }
+      @keyframes bob {
+        0%,100% { transform: translateY(0); }
+        50%     { transform: translateY(-4px); }
+      }
+      .about-header h3 {
+        margin: 0 0 4px; font-size: 16px; color: #000080;
+        font-family: "Comic Sans MS", "MS Sans Serif", cursive;
+      }
+      .tagline { color: #404040; }
+
+      .hint {
+        margin: 14px 0 10px;
+        padding: 8px 10px;
+        background: #fffbe6;
+        border-top: 2px solid #808080; border-left: 2px solid #808080;
+        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+        font-weight: bold; color: #000080;
+        animation: pulse 2s ease-in-out infinite;
+        text-align: center;
+      }
+      @keyframes pulse {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,143,199,0); }
+        50%     { box-shadow: 0 0 0 3px rgba(255,143,199,.55); }
+      }
+      .hint .arrow { display: inline-block; animation: nudge 1s infinite; }
+      @keyframes nudge {
+        0%,100% { transform: translateX(0); }
+        50%     { transform: translateX(-4px); }
+      }
+
+      /* ===== Buttons ===== */
+      .btn98 {
+        display: inline-block; padding: 3px 12px; margin: 2px 4px 2px 0;
+        background: #c0c0c0; color: #000; font-size: 12px; text-decoration: none;
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+        box-shadow: 1px 1px 0 #808080 inset; cursor: pointer;
+      }
+      .btn98:active {
+        border-top: 2px solid #000; border-left: 2px solid #000;
+        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+        box-shadow: -1px -1px 0 #808080 inset;
+      }
+
+      /* ===== Radio window ===== */
+      #win-radio { width: 380px; top: 200px; left: 260px; }
+      .radio-body { background: #000; color: #0f0; font-family: "Courier New", monospace; }
+      .radio-display {
+        background: #001a00;
+        border-top: 2px solid #808080; border-left: 2px solid #808080;
+        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+        padding: 8px; margin-bottom: 8px;
+        font-size: 12px; line-height: 1.5;
+      }
+      .radio-display .track { color: #6f6; }
+      .radio-display .note { display: inline-block; animation: bounceNote 1s ease-in-out infinite; }
+      @keyframes bounceNote {
+        0%,100% { transform: translateY(0) rotate(-8deg); }
+        50%     { transform: translateY(-5px) rotate(8deg); }
+      }
+      .radio-controls { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+      .radio-controls button {
+        background: #c0c0c0; color: #000; font-size: 12px; padding: 2px 8px; cursor: pointer;
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+      }
+      .radio-controls input[type=range] { flex: 1; accent-color: var(--accent); }
+      .playlist { list-style: none; margin: 0; padding: 0; }
+      .playlist li {
+        padding: 4px 6px; cursor: pointer; border-bottom: 1px dashed #0a3;
+        font-size: 12px;
+      }
+      .playlist li:hover { background: #003300; color: #fff; }
+      .playlist li.active { background: #0a3; color: #000; font-weight: bold; }
+
+      /* ===== BSOD ===== */
+      .bsod {
+        position: absolute; inset: 0; z-index: 100;
+        background: #0000aa; color: #fff;
+        font-family: "Courier New", monospace; font-size: 12px;
+        padding: 28px; line-height: 1.55; white-space: pre-wrap;
+        display: none;
+      }
+      .bsod strong { color: #ffff55; }
+      .bsod.show { display: block; }
+
+      /* ===== Taskbar ===== */
+      .taskbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+        height: 30px; display: flex; align-items: center; gap: 4px;
+        background: #c0c0c0; padding: 2px 4px;
+        border-top: 2px solid #fff;
+      }
+      .start-btn {
+        font-weight: bold; padding: 2px 8px; background: #c0c0c0; cursor: pointer;
+        border-top: 2px solid #fff; border-left: 2px solid #fff;
+        border-right: 2px solid #000; border-bottom: 2px solid #000;
+      }
+      .taskbar .clock {
+        margin-left: auto; padding: 2px 8px;
+        border-top: 2px solid #808080; border-left: 2px solid #808080;
+        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+      }
+
+      /* ===== Star cursor trail ===== */
+      .sparkle {
+        position: fixed; z-index: 999; pointer-events: none;
+        font-size: 14px; color: var(--accent);
+        animation: sparkleFade .7s ease-out forwards;
+      }
+      @keyframes sparkleFade {
+        from { transform: translate(-50%,-50%) scale(1) rotate(0deg); opacity: 1; }
+        to   { transform: translate(-50%,-140%) scale(.2) rotate(40deg); opacity: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ===== DESKTOP ICONS ===== -->
+    <div class="desktop" id="desktop">
+      <div class="icon" data-open="win-engine" tabindex="0">
+        <div class="glyph">🟖</div>
+        <div class="label">Engine.exe</div>
+      </div>
+      <div class="icon" data-open="win-game" tabindex="0">
+        <div class="glyph">&gt;_</div>
+        <div class="label">JamGame.exe</div>
+      </div>
+      <div class="icon" data-open="win-ttrpg" tabindex="0">
+        <div class="glyph">🎲</div>
+        <div class="label">TTRPG.txt</div>
+      </div>
+      <div class="icon" data-open="win-radio" tabindex="0">
+        <div class="glyph">&middot;</div>
+        <div class="label">radio.exe</div>
+      </div>
+      <div class="icon" data-open="win-links" tabindex="0">
+        <div class="glyph">-&gt;</div>
+        <div class="label">Links</div>
+      </div>
+      <div class="icon" data-open="bsod" tabindex="0">
+        <div class="glyph">X</div>
+        <div class="label">Do Not Open</div>
+      </div>
+    </div>
+
+    <!-- ===== ABOUT (OPEN BY DEFAULT) ===== -->
+    <div class="window" id="win-about">
+      <div class="title-bar">
+        <span>About Me — Welcome!</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <div class="about-header">
+          <div class="avatar">&#127801;</div>
+          <div>
+            <h3>typecast/rose</h3>
+            <div class="tagline">
+              CS student · game engine &amp; systems · designer
+            </div>
+          </div>
+        </div>
+        <p>
+          I make & design things: C++ game engines, small games, and tabletop
+          systems. I also compose music. This desktop is my portfolio.
+        </p>
+        <div class="hint">
+          <span class="arrow">&lt;&lt;</span> Double-click the desktop icons to
+          explore my work!
+        </div>
+        <p style="color:#404040; font-size:11px;">
+          Tip: click an icon once to select it, then press Enter (or just
+          double-click). Drag windows by their title bars.
+        </p>
+      </div>
+    </div>
+
+    <!-- ===== PROJECT WINDOWS ===== -->
+    <div class="window hidden" id="win-engine" style="top:70px; left:120px;">
+      <div class="title-bar">
+        <span>Engine.exe — EECS 404</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h3 style="margin:0 0 8px;font-size:12px;color:#000080;">
+          Custom Game Engine
+        </h3>
+        <p>
+          A 2D, multi-language engine: performant C++ core, Lua scripting, Box2D
+          physics, SDL graphics, and a data-oriented optimization pass.
+        </p>
+        <a class="btn98" href="#">[ repo ]</a>
+        <a class="btn98" href="#">[ write-up ]</a>
+      </div>
+    </div>
+
+    <div class="window hidden" id="win-game" style="top:110px; left:170px;">
+      <div class="title-bar">
+        <span>SmallGame.exe</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h3 style="margin:0 0 8px;font-size:12px;color:#000080;">
+          Or Your Money Back
+        </h3>
+        <p>
+          A complete, playable small game shipped to itch.io. Won third place in
+          Platformer Game Jam #2.
+        </p>
+        <a class="btn98" href="https://typecastrose.itch.io/or-your-money-back"
+          >[ play ]</a
+        >
+      </div>
+    </div>
+
+    <div class="window hidden" id="win-ttrpg" style="top:150px; left:220px;">
+      <div class="title-bar">
+        <span>TTRPG.txt — Notepad</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h3 style="margin:0 0 8px;font-size:12px;color:#000080;">
+          Dustpunk: Design Case Study
+        </h3>
+        <p>
+          Original ruleset, playtested and iterated. Write-up covers system
+          goals, playtesting, and how it was revised.
+        </p>
+        <a class="btn98" href="#">[ case study ]</a>
+      </div>
+    </div>
+
+    <!-- ===== RADIO WINDOW ===== -->
+    <div class="window hidden" id="win-radio">
+      <div class="title-bar">
+        <span>radio.exe — typecast/rose FM</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body radio-body">
+        <div class="radio-display">
+          <span class="note">&hearts;</span> NOW PLAYING:<br />
+          <span class="track" id="nowPlaying">— nothing yet —</span>
+        </div>
+        <div class="radio-controls">
+          <button id="playBtn">&gt;</button>
+          <button id="prevBtn">&lt;&lt;</button>
+          <button id="nextBtn">&gt;&gt;</button>
+          <input
+            type="range"
+            id="vol"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.7"
+            title="volume"
+          />
+        </div>
+        <ul class="playlist" id="playlist">
+          <!-- Add your tracks here. Format:
+      <li data-src="music/track1.mp3">Track Title 1</li>
+      -->
+        </ul>
+        <audio id="audio" preload="none"></audio>
+      </div>
+    </div>
+
+    <!-- ===== LINKS ===== -->
+    <div class="window hidden" id="win-links" style="top:130px; left:200px;">
+      <div class="title-bar">
+        <span>Links — Shortcuts</span>
+        <div class="buttons">
+          <button data-min>_</button><button data-close>×</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <a class="btn98" href="https://github.com/typecastrose">GitHub</a>
+        <a class="btn98" href="https://typecastrose.neocities.org/"
+          >Neocities (creative)</a
+        >
+      </div>
+    </div>
+
+    <!-- ===== BSOD ===== -->
+    <div class="bsod" id="bsod">
+      A fatal exception 0E has occurred at 0028:C0011E36 in VXD VMM(01) +
+      00010E36. The current application will be terminated. * Press any key to
+      terminate the current application. * Press CTRL+ALT+DEL again to restart
+      your computer. You will lose any unsaved information in all applications.
+
+      <strong>Press any key to continue _</strong>
+    </div>
+
+    <!-- ===== TASKBAR ===== -->
+    <div class="taskbar">
+      <div class="start-btn">[ Start ]</div>
+      <div class="clock" id="clock">--:--</div>
+    </div>
+
+    <script>
+      /* ---------- clock ---------- */
+      function tick() {
+        const d = new Date();
+        let h = d.getHours(), m = d.getMinutes();
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        document.getElementById('clock').textContent =
+          h + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+      }
+      tick(); setInterval(tick, 10000);
+
+      /* ---------- icons ---------- */
+      const icons = document.querySelectorAll('.icon');
+      let selected = null;
+      function select(icon) {
+        if (selected) selected.classList.remove('selected');
+        selected = icon;
+        if (icon) icon.classList.add('selected');
+      }
+      icons.forEach(icon => {
+        icon.addEventListener('click', e => { e.stopPropagation(); select(icon); });
+        icon.addEventListener('dblclick', e => {
+          e.stopPropagation();
+          const id = icon.dataset.open;
+          if (id === 'bsod') { document.getElementById('bsod').classList.add('show'); return; }
+          openWindow(id);
+        });
+        icon.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            const id = icon.dataset.open;
+            if (id === 'bsod') { document.getElementById('bsod').classList.add('show'); return; }
+            openWindow(id);
+          }
+        });
+      });
+      document.getElementById('desktop').addEventListener('click', () => select(null));
+
+      /* ---------- windows ---------- */
+      let z = 20;
+      function openWindow(id) {
+        const win = document.getElementById(id);
+        win.classList.remove('hidden');
+        win.style.zIndex = ++z;
+      }
+      document.querySelectorAll('.window').forEach(win => {
+        win.addEventListener('mousedown', () => { win.style.zIndex = ++z; });
+        win.querySelector('[data-close]').addEventListener('click', e => {
+          e.stopPropagation(); win.classList.add('hidden');
+        });
+        win.querySelector('[data-min]').addEventListener('click', e => {
+          e.stopPropagation(); win.classList.add('hidden');
+        });
+        makeDraggable(win);
+      });
+      document.getElementById('win-about').style.zIndex = ++z;
+
+      /* ---------- drag ---------- */
+      function makeDraggable(win) {
+        const bar = win.querySelector('.title-bar');
+        let ox = 0, oy = 0, dragging = false;
+        bar.addEventListener('mousedown', e => {
+          if (e.target.tagName === 'BUTTON') return;
+          dragging = true;
+          const r = win.getBoundingClientRect();
+          ox = e.clientX - r.left; oy = e.clientY - r.top;
+          e.preventDefault();
+        });
+        document.addEventListener('mousemove', e => {
+          if (!dragging) return;
+          let x = e.clientX - ox, y = e.clientY - oy;
+          x = Math.max(0, Math.min(x, window.innerWidth - 60));
+          y = Math.max(0, Math.min(y, window.innerHeight - 50));
+          win.style.left = x + 'px';
+          win.style.top = y + 'px';
+          win.style.marginLeft = '0';
+        });
+        document.addEventListener('mouseup', () => dragging = false);
+      }
+
+      /* ---------- BSOD ---------- */
+      const bsod = document.getElementById('bsod');
+      document.addEventListener('keydown', () => bsod.classList.remove('show'));
+      bsod.addEventListener('click', () => bsod.classList.remove('show'));
+
+      /* ---------- radio ---------- */
+      const audio    = document.getElementById('audio');
+      const nowEl    = document.getElementById('nowPlaying');
+      const playBtn  = document.getElementById('playBtn');
+      const prevBtn  = document.getElementById('prevBtn');
+      const nextBtn  = document.getElementById('nextBtn');
+      const vol      = document.getElementById('vol');
+      const listEl   = document.getElementById('playlist');
+      const tracks   = [...listEl.querySelectorAll('li')].filter(li => li.dataset.src);
+      let current = -1;
+
+      function playTrack(i) {
+        if (!tracks.length) return;
+        current = (i + tracks.length) % tracks.length;
+        const li = tracks[current];
+        audio.src = li.dataset.src;
+        audio.play();
+        nowEl.textContent = li.textContent;
+        tracks.forEach(t => t.classList.remove('active'));
+        li.classList.add('active');
+        playBtn.textContent = '||';
+      }
+      playBtn.addEventListener('click', () => {
+        if (!tracks.length) { nowEl.textContent = 'add tracks in the playlist code!'; return; }
+        if (audio.paused) {
+          if (current === -1) playTrack(0); else { audio.play(); playBtn.textContent = '||'; }
+        } else { audio.pause(); playBtn.textContent = '>'; }
+      });
+      nextBtn.addEventListener('click', () => playTrack(current + 1));
+      prevBtn.addEventListener('click', () => playTrack(current - 1));
+      audio.addEventListener('ended', () => playTrack(current + 1));
+      vol.addEventListener('input', () => audio.volume = vol.value);
+      audio.volume = vol.value;
+      tracks.forEach((li, i) => li.addEventListener('click', () => playTrack(i)));
+
+      /* ---------- star cursor trail ---------- */
+      let last = 0;
+      const glyphs = ['*','+','.','x','o','~'];
+      document.addEventListener('mousemove', e => {
+        const now = Date.now();
+        if (now - last < 55) return;
+        last = now;
+        const s = document.createElement('span');
+        s.className = 'sparkle';
+        s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        s.style.left = e.clientX + 'px';
+        s.style.top  = e.clientY + 'px';
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 700);
+      });
+    </script>
+  </body>
+</html>
