@@ -107,12 +107,18 @@
       .avatar {
         width: 64px; height: 64px; flex: 0 0 64px;
         display: grid; place-items: center;
-        font-family: "MS Sans Serif", "Tahoma", sans-serif;
-        font-size: 36px; line-height: 1;
         background: var(--accent2);
         border-top: 2px solid #fff; border-left: 2px solid #fff;
         border-right: 2px solid #000; border-bottom: 2px solid #000;
         animation: bob 3s ease-in-out infinite;
+        overflow: hidden;               /* add: crops image to box */
+      }
+      .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;              /* fills box, crops overflow */
+        image-rendering: pixelated;     /* optional: crisp pixel art */
+        display: block;
       }
       @keyframes bob {
         0%,100% { transform: translateY(0); }
@@ -158,36 +164,6 @@
         box-shadow: -1px -1px 0 #808080 inset;
       }
 
-      /* ===== Radio window ===== */
-      #win-radio { width: 380px; top: 200px; left: 260px; }
-      .radio-body { background: #000; color: #0f0; font-family: "Courier New", monospace; }
-      .radio-display {
-        background: #001a00;
-        border-top: 2px solid #808080; border-left: 2px solid #808080;
-        border-right: 2px solid #fff; border-bottom: 2px solid #fff;
-        padding: 8px; margin-bottom: 8px;
-        font-size: 12px; line-height: 1.5;
-      }
-      .radio-display .track { color: #6f6; }
-      .radio-display .note { display: inline-block; animation: bounceNote 1s ease-in-out infinite; }
-      @keyframes bounceNote {
-        0%,100% { transform: translateY(0) rotate(-8deg); }
-        50%     { transform: translateY(-5px) rotate(8deg); }
-      }
-      .radio-controls { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-      .radio-controls button {
-        background: #c0c0c0; color: #000; font-size: 12px; padding: 2px 8px; cursor: pointer;
-        border-top: 2px solid #fff; border-left: 2px solid #fff;
-        border-right: 2px solid #000; border-bottom: 2px solid #000;
-      }
-      .radio-controls input[type=range] { flex: 1; accent-color: var(--accent); }
-      .playlist { list-style: none; margin: 0; padding: 0; }
-      .playlist li {
-        padding: 4px 6px; cursor: pointer; border-bottom: 1px dashed #0a3;
-        font-size: 12px;
-      }
-      .playlist li:hover { background: #003300; color: #fff; }
-      .playlist li.active { background: #0a3; color: #000; font-weight: bold; }
 
       /* ===== BSOD ===== */
       .bsod {
@@ -233,10 +209,6 @@
   <body>
     <!-- ===== DESKTOP ICONS ===== -->
     <div class="desktop" id="desktop">
-      <div class="icon" data-open="win-engine" tabindex="0">
-        <div class="glyph">🟖</div>
-        <div class="label">Engine.exe</div>
-      </div>
       <div class="icon" data-open="win-game" tabindex="0">
         <div class="glyph">&gt;_</div>
         <div class="label">JamGame.exe</div>
@@ -244,10 +216,6 @@
       <div class="icon" data-open="win-ttrpg" tabindex="0">
         <div class="glyph">🎲</div>
         <div class="label">TTRPG.txt</div>
-      </div>
-      <div class="icon" data-open="win-radio" tabindex="0">
-        <div class="glyph">&middot;</div>
-        <div class="label">radio.exe</div>
       </div>
       <div class="icon" data-open="win-links" tabindex="0">
         <div class="glyph">-&gt;</div>
@@ -262,14 +230,16 @@
     <!-- ===== ABOUT (OPEN BY DEFAULT) ===== -->
     <div class="window" id="win-about">
       <div class="title-bar">
-        <span>About Me — Welcome!</span>
+        <span>About Me</span>
         <div class="buttons">
           <button data-min>_</button><button data-close>×</button>
         </div>
       </div>
       <div class="window-body">
         <div class="about-header">
-          <div class="avatar">&#127801;</div>
+          <div class="avatar">
+            <img src="avatar.jpg" alt="typecast/rose avatar" />
+          </div>
           <div>
             <h3>typecast/rose</h3>
             <div class="tagline">
@@ -295,7 +265,7 @@
     <!-- ===== PROJECT WINDOWS ===== -->
     <div class="window hidden" id="win-engine" style="top:70px; left:120px;">
       <div class="title-bar">
-        <span>Engine.exe — EECS 404</span>
+        <span>Engine.exe - EECS 404</span>
         <div class="buttons">
           <button data-min>_</button><button data-close>×</button>
         </div>
@@ -336,63 +306,26 @@
 
     <div class="window hidden" id="win-ttrpg" style="top:150px; left:220px;">
       <div class="title-bar">
-        <span>TTRPG.txt — Notepad</span>
+        <span>TTRPG.txt - Notepad</span>
         <div class="buttons">
           <button data-min>_</button><button data-close>×</button>
         </div>
       </div>
       <div class="window-body">
         <h3 style="margin:0 0 8px;font-size:12px;color:#000080;">
-          Dustpunk: Design Case Study
+          Dustpunk - Prototype
         </h3>
         <p>
-          Original ruleset, playtested and iterated. Write-up covers system
-          goals, playtesting, and how it was revised.
+          Original ruleset, playtested and iterated. Prototype document.
         </p>
-        <a class="btn98" href="#">[ case study ]</a>
-      </div>
-    </div>
-
-    <!-- ===== RADIO WINDOW ===== -->
-    <div class="window hidden" id="win-radio">
-      <div class="title-bar">
-        <span>radio.exe — typecast/rose FM</span>
-        <div class="buttons">
-          <button data-min>_</button><button data-close>×</button>
-        </div>
-      </div>
-      <div class="window-body radio-body">
-        <div class="radio-display">
-          <span class="note">&hearts;</span> NOW PLAYING:<br />
-          <span class="track" id="nowPlaying">— nothing yet —</span>
-        </div>
-        <div class="radio-controls">
-          <button id="playBtn">&gt;</button>
-          <button id="prevBtn">&lt;&lt;</button>
-          <button id="nextBtn">&gt;&gt;</button>
-          <input
-            type="range"
-            id="vol"
-            min="0"
-            max="1"
-            step="0.01"
-            value="0.7"
-            title="volume"
-          />
-        </div>
-        <ul class="playlist" id="playlist">
-          <!-- Add your tracks here. Format:
-      <li data-src="music/track1.mp3">Track Title 1</li>
-      -->
-        </ul>
-        <audio id="audio" preload="none"></audio>
+        <a class="btn98" href="https://typecastrose.itch.io/dustpunk?secret=2ZJ1dWzZSpjBZ3hceX87bauHN2A">[ rulebook ]</a>
       </div>
     </div>
 
     <!-- ===== LINKS ===== -->
     <div class="window hidden" id="win-links" style="top:130px; left:200px;">
       <div class="title-bar">
-        <span>Links — Shortcuts</span>
+        <span>Links - Shortcuts</span>
         <div class="buttons">
           <button data-min>_</button><button data-close>×</button>
         </div>
@@ -400,7 +333,7 @@
       <div class="window-body">
         <a class="btn98" href="https://github.com/typecastrose">GitHub</a>
         <a class="btn98" href="https://typecastrose.neocities.org/"
-          >Neocities (creative)</a
+          >Neocities</a
         >
       </div>
     </div>
@@ -505,41 +438,6 @@
       const bsod = document.getElementById('bsod');
       document.addEventListener('keydown', () => bsod.classList.remove('show'));
       bsod.addEventListener('click', () => bsod.classList.remove('show'));
-
-      /* ---------- radio ---------- */
-      const audio    = document.getElementById('audio');
-      const nowEl    = document.getElementById('nowPlaying');
-      const playBtn  = document.getElementById('playBtn');
-      const prevBtn  = document.getElementById('prevBtn');
-      const nextBtn  = document.getElementById('nextBtn');
-      const vol      = document.getElementById('vol');
-      const listEl   = document.getElementById('playlist');
-      const tracks   = [...listEl.querySelectorAll('li')].filter(li => li.dataset.src);
-      let current = -1;
-
-      function playTrack(i) {
-        if (!tracks.length) return;
-        current = (i + tracks.length) % tracks.length;
-        const li = tracks[current];
-        audio.src = li.dataset.src;
-        audio.play();
-        nowEl.textContent = li.textContent;
-        tracks.forEach(t => t.classList.remove('active'));
-        li.classList.add('active');
-        playBtn.textContent = '||';
-      }
-      playBtn.addEventListener('click', () => {
-        if (!tracks.length) { nowEl.textContent = 'add tracks in the playlist code!'; return; }
-        if (audio.paused) {
-          if (current === -1) playTrack(0); else { audio.play(); playBtn.textContent = '||'; }
-        } else { audio.pause(); playBtn.textContent = '>'; }
-      });
-      nextBtn.addEventListener('click', () => playTrack(current + 1));
-      prevBtn.addEventListener('click', () => playTrack(current - 1));
-      audio.addEventListener('ended', () => playTrack(current + 1));
-      vol.addEventListener('input', () => audio.volume = vol.value);
-      audio.volume = vol.value;
-      tracks.forEach((li, i) => li.addEventListener('click', () => playTrack(i)));
 
       /* ---------- star cursor trail ---------- */
       let last = 0;
